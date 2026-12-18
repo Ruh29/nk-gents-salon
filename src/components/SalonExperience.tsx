@@ -17,7 +17,10 @@ import {
   Award,
   Clock,
   Menu,
+  Search,
+  RotateCcw,
 } from "lucide-react";
+import BeforeAfterShowcase from "@/components/BeforeAfterShowcase";
 import {
   SALON_INFO,
   SERVICES,
@@ -36,6 +39,8 @@ interface SelectableItem {
 
 export default function SalonExperience() {
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [priceFilter, setPriceFilter] = useState<"all" | "under-20" | "popular">("all");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bookingOpen, setBookingOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -77,9 +82,27 @@ export default function SalonExperience() {
   );
 
   const filteredServices = useMemo(() => {
-    if (activeCategory === "all") return SERVICES;
-    return SERVICES.filter((s) => s.category === activeCategory);
-  }, [activeCategory]);
+    const q = searchQuery.trim().toLowerCase();
+    return SERVICES.filter((s) => {
+      if (activeCategory !== "all" && s.category !== activeCategory) {
+        return false;
+      }
+      if (priceFilter === "under-20" && s.price > 20) {
+        return false;
+      }
+      if (priceFilter === "popular" && !s.popular) {
+        return false;
+      }
+      if (
+        q &&
+        !s.name.toLowerCase().includes(q) &&
+        !s.subtitle.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [activeCategory, priceFilter, searchQuery]);
 
   const toggleItem = (id: string) => {
     setSelectedIds((prev) =>
@@ -134,6 +157,9 @@ export default function SalonExperience() {
           </a>
 
           <nav className="hidden items-center gap-8 text-sm font-medium text-[#d6cfc2] md:flex">
+            <a href="#transformations" className="transition hover:text-[#f3d778]">
+              Before &amp; After
+            </a>
             <a href="#services" className="transition hover:text-[#f3d778]">
               Services
             </a>
@@ -175,6 +201,13 @@ export default function SalonExperience() {
         {mobileMenuOpen && (
           <div className="border-t border-[#d4af37]/15 bg-[#100e0c] px-4 py-4 md:hidden">
             <div className="flex flex-col gap-3 text-sm font-medium text-[#d6cfc2]">
+              <a
+                href="#transformations"
+                onClick={() => setMobileMenuOpen(false)}
+                className="py-1.5 hover:text-[#f3d778]"
+              >
+                Before &amp; After
+              </a>
               <a
                 href="#services"
                 onClick={() => setMobileMenuOpen(false)}
@@ -377,6 +410,12 @@ export default function SalonExperience() {
         </div>
       </section>
 
+      {/* Before & After Interactive Transformation Showcase */}
+      <BeforeAfterShowcase
+        selectedIds={selectedIds}
+        onToggleCombo={toggleItem}
+      />
+
       {/* Services Menu Section */}
       <section id="services" className="py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -420,8 +459,77 @@ export default function SalonExperience() {
             </div>
           </div>
 
-          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredServices.map((service) => {
+          {/* Search & Quick Price/Popularity Filters */}
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative w-full sm:max-w-xs">
+              <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#8d8475]" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search haircut, beard, facial..."
+                className="w-full rounded-full border border-[#d4af37]/25 bg-[#12100d] py-2.5 pl-10 pr-4 text-sm text-white placeholder-[#787062] focus:border-[#f3d778] focus:outline-none"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                { key: "all", label: "All Prices" },
+                { key: "under-20", label: "AED 10 – 20" },
+                { key: "popular", label: "Most Popular" },
+              ].map((pf) => {
+                const active = priceFilter === pf.key;
+                return (
+                  <button
+                    key={pf.key}
+                    type="button"
+                    onClick={() =>
+                      setPriceFilter(pf.key as "all" | "under-20" | "popular")
+                    }
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                      active
+                        ? "border border-[#f3d778] bg-[#1f1a12] text-[#f3d778]"
+                        : "border border-[#d4af37]/20 bg-[#0e0c0a] text-[#a89f8d] hover:text-white"
+                    }`}
+                  >
+                    {pf.label}
+                  </button>
+                );
+              })}
+
+              {selectedIds.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedIds([])}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-red-400/30 bg-red-950/20 px-3.5 py-1.5 text-xs font-medium text-red-300 transition hover:bg-red-950/40"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>Clear ({selectedIds.length})</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {filteredServices.length === 0 ? (
+            <div className="mt-10 rounded-2xl border border-[#d4af37]/20 bg-[#12100d] p-8 text-center">
+              <p className="text-sm text-[#cfc8ba]">
+                No services matched your current filter.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveCategory("all");
+                  setPriceFilter("all");
+                  setSearchQuery("");
+                }}
+                className="mt-4 rounded-full border border-[#d4af37]/40 px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#f3d778] hover:border-[#f3d778]"
+              >
+                Reset Filters
+              </button>
+            </div>
+          ) : (
+            <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredServices.map((service) => {
               const isSelected = selectedIds.includes(service.id);
               return (
                 <button
@@ -472,6 +580,7 @@ export default function SalonExperience() {
               );
             })}
           </div>
+          )}
         </div>
       </section>
 
