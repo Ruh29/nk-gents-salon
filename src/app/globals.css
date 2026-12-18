@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-obsidian: #0a0908;
+    --bg-surface: #13110f;
+    --gold-primary: #d4af37;
+    --gold-light: #f3d778;
+    --gold-dark: #9c7a1c;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background-color: #0a0908;
+    color: #f5f2eb;
+  }
+
+  body {
+    font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+    background-color: #0a0908;
+    color: #f5f2eb;
+    overflow-x: hidden;
+  }
+}
+
+.font-serif-display {
+  font-family: var(--font-serif), Georgia, serif;
+}
+
+.gold-gradient-text {
+  background: linear-gradient(135deg, #f6e297 0%, #d4af37 50%, #b08824 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.gold-gradient-bg {
+  background: linear-gradient(135deg, #ebd074 0%, #d4af37 50%, #aa821e 100%);
+}
